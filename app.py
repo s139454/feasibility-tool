@@ -100,6 +100,10 @@ def fmt_omr(x):
     return "n/a" if x is None or x != x else f"OMR {x:,.0f}"
 
 
+def fmt_m(x):
+    return "n/a" if x is None or x != x else f"{x/1e6:,.2f} M"
+
+
 def fmt_pct(x):
     return "n/a" if x is None or x != x else f"{x*100:.1f}%"
 
@@ -143,8 +147,8 @@ st.title("AI-Enabled Techno-Economic Feasibility Assessment – Oman")
 res = c_run(_key(inp), nat_df, loc_df)
 k = res.kpi
 c = st.columns(6)
-c[0].metric("TCI", fmt_omr(k["TCI"]))
-c[1].metric("NPV", fmt_omr(k["NPV"]))
+c[0].metric("TCI (OMR)", fmt_m(k["TCI"]))
+c[1].metric("NPV (OMR)", fmt_m(k["NPV"]))
 c[2].metric("Project IRR", fmt_pct(k["IRR"]))
 c[3].metric("Payback", fmt_yr(k["payback_simple"]))
 c[4].metric(f"MSP (OMR/{inp['project'].get('unit','unit')})",
