@@ -56,8 +56,20 @@ def call_llm(prompt: str, api_key: str | None = None, model: str | None = None,
     }
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    r = requests.post(GEMINI_URL.format(model=model), params={"key": key}, json=body, timeout=60)
-    r.raise_for_status()
+    # key sent in a header (not the URL) so it never appears in error messages
+    import time
+    for attempt in range(4):  # retry when Google is busy (429/500/503)
+        r = requests.post(GEMINI_URL.format(model=model), headers={"x-goog-api-key": key},
+                          json=body, timeout=60)
+        if r.status_code not in (429, 500, 502, 503, 504):
+            break
+        time.sleep(2 * (attempt + 1))
+    if r.status_code != 200:
+        try:
+            msg = r.json().get("error", {}).get("message", "")
+        except Exception:
+            msg = ""
+        raise RuntimeError(f"Gemini API error {r.status_code}: {msg[:200]}")
     data = r.json()
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
@@ -164,7 +176,9 @@ def rule_based_interpretation(summary: dict) -> str:
              f"{(k.get('MSP') or 0):,.2f} OMR/unit "
              f"({'margin of safety' if (k.get('MSP') or 0) < k.get('selling_price', 0) else 'price gap'}: "
              f"{abs(k.get('selling_price', 0) - (k.get('MSP') or 0)) / max(k.get('selling_price', 1), 1e-9) * 100:.1f}%).",
-             f"- Break-even at {(k.get('break_even_capacity_pct') or 0):.0f}% of nameplate capacity."]
+             ("- Break-even is not reachable: the selling price does not cover the variable cost per unit."
+              if k.get("break_even_capacity_pct") is None else
+              f"- Break-even at {k['break_even_capacity_pct']:.0f}% of nameplate capacity.")]
     if summary.get("sensitivity_ranking"):
         top = [s["parameter"] for s in summary["sensitivity_ranking"][:3]]
         lines.append(f"**Key drivers:** {', '.join(top)} (largest NPV swing for ±20%).")
@@ -179,5 +193,5 @@ def rule_based_interpretation(summary: dict) -> str:
     lines.append("**Next steps:** obtain vendor quotations for major equipment, a binding "
                  "feedstock/utility supply offer, a market study for the selling price, and "
                  "confirm incentives with OPAZ/Madayn and the Tax Authority.")
-    lines.append("_Rule-based interpretation (no AI key configured)._")
+    lines.append("_Rule-based interpretation (deterministic fallback, no AI call)._")
     return "\n\n".join(lines)
