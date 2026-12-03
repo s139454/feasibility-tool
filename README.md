@@ -34,7 +34,7 @@ Without a key the tool still works. The AI tab then uses a transparent rule-base
 | `app.py` | Streamlit user interface (12 tabs). |
 | `data/oman_locations.csv` | Location database: land rent, tax holiday, customs/VAT status, tariffs, distance to port, construction factor, **with a source for each value**. |
 | `data/oman_national_parameters.csv` | National parameters: CIT, VAT, customs, exemptions, tariffs, gas price, FX, with source, date, conditions and status. |
-| `case_studies.py` | The two validation case studies (Case A: LLDPE film; Case B: ground calcium carbonate). |
+| `case_studies.py` | The two validation case studies with a cited basis for every input (Case A: PP woven bags; Case B: ground calcium carbonate). |
 | `validation/` | Independent Excel re-calculation (`Validation_Excel.xlsx`) and the script that builds it. |
 | `tests/` | Unit tests (`python -m pytest tests`). |
 | `sample_outputs/` | Example PDF reports for both cases. |
@@ -48,24 +48,24 @@ Edit the CSV files in `data/`. You can also edit them in tab 11 and download the
 - `reference`: a benchmark value. The gas price comes from a published long-term contract, but actual allocation is set by IGC case by case.
 - `assumption`: a model assumption (trucking rate, construction factor). It is user-editable and stated as such in the report.
 
-## 5. Validation
+## 5. Case studies and validation
 
-`validation/Validation_Excel.xlsx` rebuilds both cases from the raw inputs with native Excel formulas (`NPV`, `IRR`, `SUM`, `MAX`). It doesn't use any Python result. The *Comparison* sheet shows the following.
+Both cases come from official **Invest Oman (MOCIIP) pre-feasibility profiles**. Each one's equipment cost is back-calculated so that the tool's TCI equals the published total investment. All other inputs are cited in `case_studies.py` (see the `basis` notes, which the app also shows in tab 1). Inputs with no public source are marked ASSUMPTION.
 
-| Case | NPV, Python | NPV, Excel | IRR, Python / Excel |
-|---|---|---|---|
-| A – LLDPE film, Sohar Freezone | −800,206 OMR | −800,206 OMR | 8.41% / 8.41% |
-| B – GCC filler, Salalah Free Zone | 2,159,381 OMR | 2,159,381 OMR | 11.64% / 11.64% |
+| Case | Benchmark (Invest Oman) | Tool result |
+|---|---|---|
+| A – PP woven bags, 4,500 t/yr, Sohar Industrial City | TCI OMR 3.29 M, IRR 15.5% | NPV −2.20 M OMR, IRR −2.0%: not viable at Indian import-parity prices (~USD 1,800/t). The official IRR implies ~USD 2,180/t. |
+| B – GCC 45/75 µm, 77,000 t/yr, Salalah Free Zone | TCI OMR 2.10 M, IRR 12.7% | NPV +2.34 M OMR, IRR 23.5% at USD 70/t. The official IRR implies ~USD 60/t, so the profile is more conservative. |
 
-TCI, FCI, OPEX, unit cost, break-even and payback also agree to machine precision. Excel gives NPV ≈ 0 OMR at the Python minimum selling price, which independently confirms the MSP solver.
+`validation/Validation_Excel.xlsx` rebuilds both cases from the raw inputs with native Excel formulas (`NPV`, `IRR`, `SUM`, `MAX`, `MIN`), including the 5-year tax-loss carry-forward. It doesn't use any Python result. Python and Excel agree to machine precision on TCI, FCI, OPEX, unit cost, break-even, NPV, IRR and payback. Excel gives NPV ≈ 0 at the Python minimum selling price.
 
 ## 6. ⚠️ Before you submit
 
-- **Case-study technical inputs are illustrative assumptions.** These are equipment cost, consumptions, product and raw-material prices and staffing. Replace each one with a cited value (vendor quote, ICIS/Platts price, published plant data, textbook) or cite it as an assumption with a range, then rerun.
+- Remaining **assumptions** are staffing levels, packaging, logistics, utilisation, financing and the location construction factors. Replace them with quotations if you can, or keep them stated as assumptions.
 - Re-check every `verify` / `update_annually` row in the database against the current official source.
-- **Madayn tax exemption:** the OPAZ page lists a 5-year net-profit exemption for industrial projects. Whether that still applies under the current Income Tax Law is unconfirmed, so the tool uses 0 years by default. You can switch it on in tab 4.
-- **Zones law:** Royal Decree 38/2025 gives *new* enterprises a 10-year income-tax exemption, renewable for activities of a special nature. The older 25–30 year exemptions apply only to companies licensed before the law.
-- **Ethics statement:** disclose every AI tool used to develop the project, including the AI assistant that helped write this code, and the Gemini API used inside the tool.
+- **Madayn tax exemption:** the OPAZ page lists a 5-year net-profit exemption for industrial projects. Whether that still applies under the current Income Tax Law is unconfirmed, so the tool uses 0 years by default.
+- **Zones law:** Royal Decree 38/2025 gives *new* enterprises a 10-year income-tax exemption. The Invest Oman profiles still quote 30 years, which applies only to companies licensed under the old law.
+- **Ethics statement:** disclose every AI tool used to develop the project, including the AI assistant that helped write this code and research the sources, and the Gemini API used inside the tool.
 
 ## 7. Key references
 
@@ -76,3 +76,5 @@ TCI, FCI, OPEX, unit cost, break-even and payback also agree to machine precisio
 - OPAZ (opaz.gov.om): Madayn and zone incentives, 2025 land-rent reduction. SEZAD (duqm.gov.om): Duqm land lease rates.
 - APSR: cost-reflective tariff schedules; water tariff decision (Dec 2020).
 - Oman Customs: industrial customs exemption. Oman Observer: OMIFCO gas supply agreement (gas price benchmark).
+- Invest Oman / MOCIIP opportunity profiles: Woven Bags and Sacks of PP (opportunity 265); Calcium Carbonate Manufacturing Unit.
+- Market data: Argus and ChemOrbis (PP raffia), NIIR (woven bag price), IndexBox (sacks and bags export price), Ken Research (Oman limestone), Chemtradeasia and IMARC (GCC price), Ariffin (2003) (GCC grinding energy), Ministerial Order 222/2013 (minimum wage).
