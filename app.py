@@ -441,6 +441,35 @@ with tabs[4]:
 # 6. Sensitivity & risk
 # ----------------------------------------------------------------------------
 with tabs[5]:
+    st.markdown("#### Live what-if analysis")
+    st.caption("Drag a slider: every indicator is recalculated by the engine instantly (100% = base case).")
+    wi_cols = st.columns(3)
+    wi_def = [("price", "Selling price"), ("util", "Capacity utilisation"), ("capex", "Fixed capital (CAPEX)"),
+              ("raw", "Raw-material prices"), ("electricity", "Electricity tariff"), ("labour", "Labour cost")]
+    wi_mods = {}
+    for i_, (kk, lbl) in enumerate(wi_def):
+        v_ = wi_cols[i_ % 3].slider(f"{lbl} (%)", 50, 150, 100, 5, key=f"wi_{kk}_{V}")
+        if v_ != 100:
+            wi_mods[kk] = v_ / 100
+    wi = E.run_model(inp, nat_df, loc_df, wi_mods)
+    wk = wi.kpi
+
+    def _d(new_, old_, pct=False):
+        if new_ is None or old_ is None or new_ != new_ or old_ != old_:
+            return None
+        return f"{(new_ - old_) * 100:+.1f} pts" if pct else f"{(new_ - old_) / 1e6:+.2f} M"
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("NPV (OMR)", fmt_m(wk["NPV"]), _d(wk["NPV"], k["NPV"]))
+    m2.metric("Project IRR", fmt_pct(wk["IRR"]), _d(wk["IRR"], k["IRR"], pct=True))
+    m3.metric("Payback", fmt_yr(wk["payback_simple"]))
+    m4.metric(f"MSP (OMR/{unit})", "n/a" if wk["MSP"] is None else f"{wk['MSP']:,.2f}",
+              None if wk["MSP"] is None or k["MSP"] is None else f"{wk['MSP'] - k['MSP']:+,.2f}",
+              delta_color="inverse")
+    if wi_mods:
+        verdict_ = "still viable" if wk["NPV"] > 0 else "NOT viable"
+        st.info(f"With these changes the project is **{verdict_}** at a {k['discount_rate']*100:.0f}% discount rate "
+                f"(base NPV {fmt_m(k['NPV'])}).")
+    st.divider()
     delta = st.slider("Variation for tornado (±)", 0.05, 0.5, 0.2, 0.05)
     tor = c_tornado(_key(inp), nat_df, loc_df, delta)
     lo_c, hi_c = tor.columns[1], tor.columns[2]
